@@ -5,10 +5,10 @@
       SellStrength:   FireServer()
       UIAction:       FireServer("BuyWeapon", weaponName)
       UIAction:       FireServer("BuyDNA", dnaName)
-      UIAction:       FireServer("BuyClass", className)  --[[FIND: not in dump yet, recipe below]]
+      UIAction:       FireServer("BuyClass", className)  -- FIND: not in dump yet, recipe below
     UI: Rayfield Gen2
 
-    --[[FIND: Class upgrade remote]]
+    FIND: Class upgrade remote
     Open Cobalt, buy a class upgrade manually, check what UIAction arg fires.
     If it's NOT UIAction, check for a separate remote like "BuyClass" or "UpgradeClass".
     Update the className list and the remote call below once confirmed.
@@ -56,17 +56,17 @@ local weaponOrder = {
 
 local dnaOrder = {
     "Boost DNA",
-    --[[FIND: open the DNA shop in-game and buy each one with Cobalt open.
-        Add every DNA name that UIAction:FireServer("BuyDNA", name) fires with.
-        The dump only showed "Boost DNA" so far — there are likely more.]]
+    -- FIND: open the DNA shop in-game and buy each one with Cobalt open.
+    -- Add every DNA name that UIAction:FireServer("BuyDNA", name) fires with.
+    -- The dump only showed "Boost DNA" so far — there are likely more.
 }
 
 local classOrder = {
     "Noob", "Warlock", "Shark", "Dragon", "Ignivar", "Spirit",
-    --[[FIND: these are from the leaderboard in your screenshot.
-        Open Cobalt, buy a class upgrade, confirm the remote + arg names.
-        If the remote isn't UIAction:FireServer("BuyClass", name),
-        update the buyClass() function below.]]
+    -- FIND: these are from the leaderboard in your screenshot.
+    -- Open Cobalt, buy a class upgrade, confirm the remote + arg names.
+    -- If the remote isn't UIAction:FireServer("BuyClass", name),
+    -- update the buyClass() function below.
 }
 
 -------------------------------------------------
@@ -97,8 +97,8 @@ local function buyDNA(name: string)
     uiAction:FireServer("BuyDNA", name)
 end
 
---[[FIND: confirm this is the correct call for class upgrades.
-    If it's a different remote or different first arg, update here.]]
+-- FIND: confirm this is the correct call for class upgrades.
+-- If it's a different remote or different first arg, update here.
 local function buyClass(name: string)
     uiAction:FireServer("BuyClass", name)
 end

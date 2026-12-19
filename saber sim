@@ -1,9 +1,17 @@
 --[[
-    Saber Simulator — Auto Swing + Auto Sell
+    Saber Simulator — Auto Farm Suite
     Remotes (from game dump):
-      SwingSaber:   FireServer({})
-      SellStrength: FireServer()
+      SwingSaber:     FireServer({})
+      SellStrength:   FireServer()
+      UIAction:       FireServer("BuyWeapon", weaponName)
+      UIAction:       FireServer("BuyDNA", dnaName)
+      UIAction:       FireServer("BuyClass", className)  --[[FIND: not in dump yet, recipe below]]
     UI: Rayfield Gen2
+
+    --[[FIND: Class upgrade remote]]
+    Open Cobalt, buy a class upgrade manually, check what UIAction arg fires.
+    If it's NOT UIAction, check for a separate remote like "BuyClass" or "UpgradeClass".
+    Update the className list and the remote call below once confirmed.
 ]]
 
 -------------------------------------------------
@@ -22,6 +30,7 @@ end
 
 local swingSaber   = events:WaitForChild("SwingSaber", 10)
 local sellStrength = events:WaitForChild("SellStrength", 10)
+local uiAction     = events:WaitForChild("UIAction", 10)
 
 if not swingSaber then
     warn("[SaberSim] eep~ couldn't find SwingSaber remote")
@@ -31,14 +40,68 @@ if not sellStrength then
     warn("[SaberSim] eep~ couldn't find SellStrength remote")
     return
 end
+if not uiAction then
+    warn("[SaberSim] eep~ couldn't find UIAction remote")
+    return
+end
+
+-------------------------------------------------
+-- WEAPON / DNA / CLASS DATA (from Cobalt dump)
+-------------------------------------------------
+local weaponOrder = {
+    "Starter", "Green", "Pink", "Yellow", "Cyan",
+    "Blue", "White", "Poison", "Bubble", "Cursed",
+    "Flame", "Plasma", "Flower", "Daze", "Confetti",
+}
+
+local dnaOrder = {
+    "Boost DNA",
+    --[[FIND: open the DNA shop in-game and buy each one with Cobalt open.
+        Add every DNA name that UIAction:FireServer("BuyDNA", name) fires with.
+        The dump only showed "Boost DNA" so far — there are likely more.]]
+}
+
+local classOrder = {
+    "Noob", "Warlock", "Shark", "Dragon", "Ignivar", "Spirit",
+    --[[FIND: these are from the leaderboard in your screenshot.
+        Open Cobalt, buy a class upgrade, confirm the remote + arg names.
+        If the remote isn't UIAction:FireServer("BuyClass", name),
+        update the buyClass() function below.]]
+}
 
 -------------------------------------------------
 -- STATE
 -------------------------------------------------
-local autoSwing = false
-local autoSell  = false
-local swingDelay = 0.1
-local sellDelay  = 1.0
+local autoSwing    = false
+local autoSell     = false
+local autoWeapon   = false
+local autoDNA      = false
+local autoClass    = false
+
+local swingDelay   = 0.1
+local sellDelay    = 1.0
+local upgradeDelay = 0.5
+
+local selectedWeapon = weaponOrder[1]
+local selectedDNA    = dnaOrder[1]
+local selectedClass  = classOrder[1]
+
+-------------------------------------------------
+-- UPGRADE HELPERS
+-------------------------------------------------
+local function buyWeapon(name: string)
+    uiAction:FireServer("BuyWeapon", name)
+end
+
+local function buyDNA(name: string)
+    uiAction:FireServer("BuyDNA", name)
+end
+
+--[[FIND: confirm this is the correct call for class upgrades.
+    If it's a different remote or different first arg, update here.]]
+local function buyClass(name: string)
+    uiAction:FireServer("BuyClass", name)
+end
 
 -------------------------------------------------
 -- RAYFIELD UI
@@ -46,69 +109,158 @@ local sellDelay  = 1.0
 local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
 
 local window = Rayfield:CreateWindow({
-    name = "Saber Sim",
-    subtitle = "Auto Farm",
+    name     = "Saber Sim",
+    subtitle = "Auto Farm Suite",
     sidebarLayout = true,
 })
 
-local tab = window:CreateTab({ name = "Main", icon = 93364949241311 })
+-- =============================================
+-- TAB: Farm
+-- =============================================
+local farmTab = window:CreateTab({ name = "Farm", icon = 93364949241311 })
 
-tab:CreateToggle({
-    name = "Auto Swing",
-    callback = function(value)
-        autoSwing = value
+farmTab:CreateToggle({
+    name     = "Auto Swing",
+    callback = function(value) autoSwing = value end,
+})
+
+farmTab:CreateSlider({
+    name     = "Swing Delay",
+    minimum  = 0,
+    maximum  = 100,
+    default  = 10,
+    callback = function(value) swingDelay = value / 100 end,
+})
+
+farmTab:CreateToggle({
+    name     = "Auto Sell",
+    callback = function(value) autoSell = value end,
+})
+
+farmTab:CreateSlider({
+    name     = "Sell Delay",
+    minimum  = 10,
+    maximum  = 500,
+    default  = 100,
+    callback = function(value) sellDelay = value / 100 end,
+})
+
+-- =============================================
+-- TAB: Upgrades
+-- =============================================
+local upgradeTab = window:CreateTab({ name = "Upgrades", icon = 93364949241311 })
+
+-- Weapon upgrade
+upgradeTab:CreateDropdown({
+    name    = "Weapon",
+    options = weaponOrder,
+    callback = function(value) selectedWeapon = value end,
+})
+
+upgradeTab:CreateToggle({
+    name     = "Auto Buy Weapon",
+    callback = function(value) autoWeapon = value end,
+})
+
+upgradeTab:CreateButton({
+    name     = "Buy Weapon Once",
+    callback = function()
+        buyWeapon(selectedWeapon)
+        Rayfield:Notify({ title = "Bought!", content = "Weapon: " .. selectedWeapon, duration = 2 })
     end,
 })
 
-tab:CreateSlider({
-    name = "Swing Delay",
-    minimum = 0,
-    maximum = 100,
-    default = 10,
-    callback = function(value)
-        swingDelay = value / 100
+-- DNA upgrade
+upgradeTab:CreateDropdown({
+    name    = "DNA",
+    options = dnaOrder,
+    callback = function(value) selectedDNA = value end,
+})
+
+upgradeTab:CreateToggle({
+    name     = "Auto Buy DNA",
+    callback = function(value) autoDNA = value end,
+})
+
+upgradeTab:CreateButton({
+    name     = "Buy DNA Once",
+    callback = function()
+        buyDNA(selectedDNA)
+        Rayfield:Notify({ title = "Bought!", content = "DNA: " .. selectedDNA, duration = 2 })
     end,
 })
 
-tab:CreateToggle({
-    name = "Auto Sell",
-    callback = function(value)
-        autoSell = value
+-- Class upgrade
+upgradeTab:CreateDropdown({
+    name    = "Class",
+    options = classOrder,
+    callback = function(value) selectedClass = value end,
+})
+
+upgradeTab:CreateToggle({
+    name     = "Auto Buy Class",
+    callback = function(value) autoClass = value end,
+})
+
+upgradeTab:CreateButton({
+    name     = "Buy Class Once",
+    callback = function()
+        buyClass(selectedClass)
+        Rayfield:Notify({ title = "Bought!", content = "Class: " .. selectedClass, duration = 2 })
     end,
 })
 
-tab:CreateSlider({
-    name = "Sell Delay",
-    minimum = 10,
-    maximum = 500,
-    default = 100,
-    callback = function(value)
-        sellDelay = value / 100
-    end,
+-- Upgrade speed
+upgradeTab:CreateSlider({
+    name     = "Upgrade Delay",
+    minimum  = 10,
+    maximum  = 300,
+    default  = 50,
+    callback = function(value) upgradeDelay = value / 100 end,
 })
 
 -------------------------------------------------
--- SWING LOOP
+-- LOOPS
 -------------------------------------------------
+
+-- Swing loop
 task.spawn(function()
     while true do
-        if autoSwing then
-            swingSaber:FireServer({})
-        end
+        if autoSwing then swingSaber:FireServer({}) end
         task.wait(swingDelay)
     end
 end)
 
--------------------------------------------------
--- SELL LOOP
--------------------------------------------------
+-- Sell loop
 task.spawn(function()
     while true do
-        if autoSell then
-            sellStrength:FireServer()
-        end
+        if autoSell then sellStrength:FireServer() end
         task.wait(sellDelay)
     end
 end)
 
-print("[SaberSim] loaded~ auto swing + auto sell ready")
+-- Weapon upgrade loop
+task.spawn(function()
+    while true do
+        if autoWeapon then buyWeapon(selectedWeapon) end
+        task.wait(upgradeDelay)
+    end
+end)
+
+-- DNA upgrade loop
+task.spawn(function()
+    while true do
+        if autoDNA then buyDNA(selectedDNA) end
+        task.wait(upgradeDelay)
+    end
+end)
+
+-- Class upgrade loop
+task.spawn(function()
+    while true do
+        if autoClass then buyClass(selectedClass) end
+        task.wait(upgradeDelay)
+    end
+end)
+
+print("[SaberSim] loaded~ auto swing + sell + weapon + dna + class ready uwu")

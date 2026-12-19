@@ -160,7 +160,7 @@ upgradeTab:CreateButton({
     name     = "Buy Weapon Once",
     callback = function()
         buyWeapon(selectedWeapon)
-        Rayfield:Notify({ title = "Bought!", content = "Weapon: " .. selectedWeapon, duration = 2 })
+        pcall(function() Rayfield:Notify({ title = "Bought!", content = "Weapon: " .. selectedWeapon, duration = 2 }) end)
     end,
 })
 
@@ -180,7 +180,7 @@ upgradeTab:CreateButton({
     name     = "Buy DNA Once",
     callback = function()
         buyDNA(selectedDNA)
-        Rayfield:Notify({ title = "Bought!", content = "DNA: " .. selectedDNA, duration = 2 })
+        pcall(function() Rayfield:Notify({ title = "Bought!", content = "DNA: " .. selectedDNA, duration = 2 }) end)
     end,
 })
 
@@ -200,7 +200,7 @@ upgradeTab:CreateButton({
     name     = "Buy Class Once",
     callback = function()
         buyClass(selectedClass)
-        Rayfield:Notify({ title = "Bought!", content = "Class: " .. selectedClass, duration = 2 })
+        pcall(function() Rayfield:Notify({ title = "Bought!", content = "Class: " .. selectedClass, duration = 2 }) end)
     end,
 })
 

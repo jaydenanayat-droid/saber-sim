@@ -1,18 +1,12 @@
---[[
-    Saber Simulator — Auto Farm Suite
-    Remotes (from game dump):
-      SwingSaber:     FireServer({})
-      SellStrength:   FireServer()
-      UIAction:       FireServer("BuyWeapon", weaponName)
-      UIAction:       FireServer("BuyDNA", dnaName)
-      UIAction:       FireServer("BuyClass", className)  -- FIND: not in dump yet, recipe below
-    UI: Rayfield Gen2
-
-    FIND: Class upgrade remote
-    Open Cobalt, buy a class upgrade manually, check what UIAction arg fires.
-    If it's NOT UIAction, check for a separate remote like "BuyClass" or "UpgradeClass".
-    Update the className list and the remote call below once confirmed.
-]]
+-- Saber Simulator - Auto Farm Suite
+-- Remotes (from game dump):
+--   SwingSaber:     FireServer({})
+--   SellStrength:   FireServer()
+--   UIAction:       FireServer("BuyWeapon", weaponName)
+--   UIAction:       FireServer("BuyDNA", dnaName)
+--   UIAction:       FireServer("BuyClass", className)  -- FIND: not in dump yet
+-- UI: Rayfield Gen2
+-- FIND: Class upgrade remote - open Cobalt, buy a class upgrade, check what fires.
 
 -------------------------------------------------
 -- SERVICES

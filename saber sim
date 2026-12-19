@@ -2,11 +2,10 @@
 -- Remotes (from game dump):
 --   SwingSaber:     FireServer({})
 --   SellStrength:   FireServer()
---   UIAction:       FireServer("BuyWeapon", weaponName)
---   UIAction:       FireServer("BuyDNA", dnaName)
+--   UIAction:       FireServer("BuyAllWeapons")
+--   UIAction:       FireServer("BuyAllDNAs")
 --   UIAction:       FireServer("BuyClass", className)  -- FIND: not in dump yet
 -- UI: Rayfield Gen2
--- FIND: Class upgrade remote - open Cobalt, buy a class upgrade, check what fires.
 
 -------------------------------------------------
 -- SERVICES
@@ -18,7 +17,7 @@ local ReplicatedStorage = game:GetService("ReplicatedStorage")
 -------------------------------------------------
 local events = ReplicatedStorage:WaitForChild("Events", 10)
 if not events then
-    warn("[SaberSim] eep~ couldn't find ReplicatedStorage.Events")
+    warn("[SaberSim] couldn't find ReplicatedStorage.Events")
     return
 end
 
@@ -26,42 +25,9 @@ local swingSaber   = events:WaitForChild("SwingSaber", 10)
 local sellStrength = events:WaitForChild("SellStrength", 10)
 local uiAction     = events:WaitForChild("UIAction", 10)
 
-if not swingSaber then
-    warn("[SaberSim] eep~ couldn't find SwingSaber remote")
-    return
-end
-if not sellStrength then
-    warn("[SaberSim] eep~ couldn't find SellStrength remote")
-    return
-end
-if not uiAction then
-    warn("[SaberSim] eep~ couldn't find UIAction remote")
-    return
-end
-
--------------------------------------------------
--- WEAPON / DNA / CLASS DATA (from Cobalt dump)
--------------------------------------------------
-local weaponOrder = {
-    "Starter", "Green", "Pink", "Yellow", "Cyan",
-    "Blue", "White", "Poison", "Bubble", "Cursed",
-    "Flame", "Plasma", "Flower", "Daze", "Confetti",
-}
-
-local dnaOrder = {
-    "Boost DNA",
-    -- FIND: open the DNA shop in-game and buy each one with Cobalt open.
-    -- Add every DNA name that UIAction:FireServer("BuyDNA", name) fires with.
-    -- The dump only showed "Boost DNA" so far — there are likely more.
-}
-
-local classOrder = {
-    "Noob", "Warlock", "Shark", "Dragon", "Ignivar", "Spirit",
-    -- FIND: these are from the leaderboard in your screenshot.
-    -- Open Cobalt, buy a class upgrade, confirm the remote + arg names.
-    -- If the remote isn't UIAction:FireServer("BuyClass", name),
-    -- update the buyClass() function below.
-}
+if not swingSaber then warn("[SaberSim] missing SwingSaber") return end
+if not sellStrength then warn("[SaberSim] missing SellStrength") return end
+if not uiAction then warn("[SaberSim] missing UIAction") return end
 
 -------------------------------------------------
 -- STATE
@@ -70,32 +36,10 @@ local autoSwing    = false
 local autoSell     = false
 local autoWeapon   = false
 local autoDNA      = false
-local autoClass    = false
 
 local swingDelay   = 0.1
 local sellDelay    = 1.0
 local upgradeDelay = 0.5
-
-local selectedWeapon = weaponOrder[1]
-local selectedDNA    = dnaOrder[1]
-local selectedClass  = classOrder[1]
-
--------------------------------------------------
--- UPGRADE HELPERS
--------------------------------------------------
-local function buyWeapon(name: string)
-    uiAction:FireServer("BuyWeapon", name)
-end
-
-local function buyDNA(name: string)
-    uiAction:FireServer("BuyDNA", name)
-end
-
--- FIND: confirm this is the correct call for class upgrades.
--- If it's a different remote or different first arg, update here.
-local function buyClass(name: string)
-    uiAction:FireServer("BuyClass", name)
-end
 
 -------------------------------------------------
 -- RAYFIELD UI
@@ -144,67 +88,30 @@ farmTab:CreateSlider({
 -- =============================================
 local upgradeTab = window:CreateTab({ name = "Upgrades", icon = 93364949241311 })
 
--- Weapon upgrade
-upgradeTab:CreateDropdown({
-    name    = "Weapon",
-    options = weaponOrder,
-    callback = function(value) selectedWeapon = value end,
-})
-
 upgradeTab:CreateToggle({
-    name     = "Auto Buy Weapon",
+    name     = "Auto Buy All Weapons",
     callback = function(value) autoWeapon = value end,
 })
 
 upgradeTab:CreateButton({
-    name     = "Buy Weapon Once",
+    name     = "Buy All Weapons Once",
     callback = function()
-        buyWeapon(selectedWeapon)
-        pcall(function() Rayfield:Notify({ title = "Bought!", content = "Weapon: " .. selectedWeapon, duration = 2 }) end)
+        uiAction:FireServer("BuyAllWeapons")
     end,
 })
 
--- DNA upgrade
-upgradeTab:CreateDropdown({
-    name    = "DNA",
-    options = dnaOrder,
-    callback = function(value) selectedDNA = value end,
-})
-
 upgradeTab:CreateToggle({
-    name     = "Auto Buy DNA",
+    name     = "Auto Buy All DNAs",
     callback = function(value) autoDNA = value end,
 })
 
 upgradeTab:CreateButton({
-    name     = "Buy DNA Once",
+    name     = "Buy All DNAs Once",
     callback = function()
-        buyDNA(selectedDNA)
-        pcall(function() Rayfield:Notify({ title = "Bought!", content = "DNA: " .. selectedDNA, duration = 2 }) end)
+        uiAction:FireServer("BuyAllDNAs")
     end,
 })
 
--- Class upgrade
-upgradeTab:CreateDropdown({
-    name    = "Class",
-    options = classOrder,
-    callback = function(value) selectedClass = value end,
-})
-
-upgradeTab:CreateToggle({
-    name     = "Auto Buy Class",
-    callback = function(value) autoClass = value end,
-})
-
-upgradeTab:CreateButton({
-    name     = "Buy Class Once",
-    callback = function()
-        buyClass(selectedClass)
-        pcall(function() Rayfield:Notify({ title = "Bought!", content = "Class: " .. selectedClass, duration = 2 }) end)
-    end,
-})
-
--- Upgrade speed
 upgradeTab:CreateSlider({
     name     = "Upgrade Delay",
     minimum  = 10,
@@ -236,7 +143,7 @@ end)
 -- Weapon upgrade loop
 task.spawn(function()
     while true do
-        if autoWeapon then buyWeapon(selectedWeapon) end
+        if autoWeapon then uiAction:FireServer("BuyAllWeapons") end
         task.wait(upgradeDelay)
     end
 end)
@@ -244,17 +151,9 @@ end)
 -- DNA upgrade loop
 task.spawn(function()
     while true do
-        if autoDNA then buyDNA(selectedDNA) end
+        if autoDNA then uiAction:FireServer("BuyAllDNAs") end
         task.wait(upgradeDelay)
     end
 end)
 
--- Class upgrade loop
-task.spawn(function()
-    while true do
-        if autoClass then buyClass(selectedClass) end
-        task.wait(upgradeDelay)
-    end
-end)
-
-print("[SaberSim] loaded~ auto swing + sell + weapon + dna + class ready uwu")
+print("[SaberSim] loaded~ auto swing + sell + weapons + dna ready")

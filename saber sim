@@ -1,0 +1,114 @@
+--[[
+    Saber Simulator — Auto Swing + Auto Sell
+    Remotes (from game dump):
+      SwingSaber:   FireServer({})
+      SellStrength: FireServer()
+    UI: Rayfield Gen2
+]]
+
+-------------------------------------------------
+-- SERVICES
+-------------------------------------------------
+local ReplicatedStorage = game:GetService("ReplicatedStorage")
+
+-------------------------------------------------
+-- RESOLVE REMOTES
+-------------------------------------------------
+local events = ReplicatedStorage:WaitForChild("Events", 10)
+if not events then
+    warn("[SaberSim] eep~ couldn't find ReplicatedStorage.Events")
+    return
+end
+
+local swingSaber   = events:WaitForChild("SwingSaber", 10)
+local sellStrength = events:WaitForChild("SellStrength", 10)
+
+if not swingSaber then
+    warn("[SaberSim] eep~ couldn't find SwingSaber remote")
+    return
+end
+if not sellStrength then
+    warn("[SaberSim] eep~ couldn't find SellStrength remote")
+    return
+end
+
+-------------------------------------------------
+-- STATE
+-------------------------------------------------
+local autoSwing = false
+local autoSell  = false
+local swingDelay = 0.1
+local sellDelay  = 1.0
+
+-------------------------------------------------
+-- RAYFIELD UI
+-------------------------------------------------
+local Rayfield = loadstring(game:HttpGet("https://sirius.menu/gen2"))()
+
+local window = Rayfield:CreateWindow({
+    name = "Saber Sim",
+    subtitle = "Auto Farm",
+    sidebarLayout = true,
+})
+
+local tab = window:CreateTab({ name = "Main", icon = 93364949241311 })
+
+tab:CreateToggle({
+    name = "Auto Swing",
+    callback = function(value)
+        autoSwing = value
+    end,
+})
+
+tab:CreateSlider({
+    name = "Swing Delay",
+    minimum = 0,
+    maximum = 100,
+    default = 10,
+    callback = function(value)
+        swingDelay = value / 100
+    end,
+})
+
+tab:CreateToggle({
+    name = "Auto Sell",
+    callback = function(value)
+        autoSell = value
+    end,
+})
+
+tab:CreateSlider({
+    name = "Sell Delay",
+    minimum = 10,
+    maximum = 500,
+    default = 100,
+    callback = function(value)
+        sellDelay = value / 100
+    end,
+})
+
+-------------------------------------------------
+-- SWING LOOP
+-------------------------------------------------
+task.spawn(function()
+    while true do
+        if autoSwing then
+            swingSaber:FireServer({})
+        end
+        task.wait(swingDelay)
+    end
+end)
+
+-------------------------------------------------
+-- SELL LOOP
+-------------------------------------------------
+task.spawn(function()
+    while true do
+        if autoSell then
+            sellStrength:FireServer()
+        end
+        task.wait(sellDelay)
+    end
+end)
+
+print("[SaberSim] loaded~ auto swing + auto sell ready")
